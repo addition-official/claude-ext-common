@@ -211,8 +211,9 @@ class ClaudeModal {
 		this.contentDiv.innerHTML = '';
 		if (!content) return;
 
+		// A string is text (error messages carry file names and server text); build an element for markup.
 		if (typeof content === 'string') {
-			this.contentDiv.innerHTML = content;
+			this.contentDiv.textContent = content;
 		} else if (content instanceof HTMLElement) {
 			this.contentDiv.appendChild(content);
 		}
@@ -1257,7 +1258,14 @@ function createClaudeTooltip(element, tooltipText, deleteOnClick) {
 		whiteSpace: 'pre-line', maxWidth: '400px', minHeight: '24px', paddingTop: '3px', paddingBottom: '3px',
 		fontSize: '13px', lineHeight: '18px',
 	});
-	tooltipContent.innerHTML = `<span>${tooltipText}</span>`;
+	// Text, never markup: callers pass names the user chose (a preset's name) and the page is claude.ai's,
+	// so markup in them would render, and an inline handler would run in claude.ai's origin.
+	const setTooltipText = (text) => {
+		const span = document.createElement('span');
+		span.textContent = text ?? '';
+		tooltipContent.replaceChildren(span);
+	};
+	setTooltipText(tooltipText);
 	tooltipWrapper.appendChild(tooltipContent);
 
 	// Add hover events
@@ -1347,9 +1355,7 @@ function createClaudeTooltip(element, tooltipText, deleteOnClick) {
 	// Create tooltip API object
 	const tooltipAPI = {
 		wrapper: tooltipWrapper,
-		updateText: (newText) => {
-			tooltipContent.innerHTML = `<span>${newText}</span>`;
-		}
+		updateText: setTooltipText
 	};
 
 	// Store tooltip on the element itself
